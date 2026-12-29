@@ -12,7 +12,51 @@ Design and deploy a segmented virtual network using **pfSense Community Edition 
 ---
 
 ## 2. Lab Architecture & IP Addressing
+```mermaid
+flowchart LR
+    subgraph Host["Host Machine (Windows)<br/>Wi-Fi: 10.25.35.80/24"]
+    end
 
+    subgraph External["External / Bridged Network (10.25.35.0/24)"]
+        Kali["Kali Linux (Attacker)<br/>eth0: 10.25.35.158/24<br/>Bridged Adapter"]
+    end
+
+    subgraph Firewall["pfSense CE 2.7.2-RELEASE"]
+        WAN["WAN (em0)<br/>10.25.35.31/24<br/>Bridged Adapter"]
+        Rules{"WAN Firewall Rules<br/>1. Reject TCP from Kali (Top Priority)<br/>2. Pass ICMP from Kali<br/>3. Pass TCP from Local Subnet"}
+        LAN["LAN (em1)<br/>192.168.1.1/24<br/>Internal Network (intnet)"]
+        WAN --> Rules --> LAN
+    end
+
+    subgraph Internal["Isolated Internal LAN (192.168.1.0/24)"]
+        Ubuntu["Ubuntu OS (Protected Client)<br/>192.168.1.100/24 (DHCP)<br/>Internal Network (intnet)"]
+    end
+
+    Kali -- "hping3 -S --flood -p 80" --> WAN
+    Rules -. "TCP RST (Rejected & Logged)" .-> Kali
+    LAN <-- "DHCP / Web GUI / Outbound" --> Ubuntu
+    Host -. "Lab Management" .-> Firewall
+```
+```mermaid
+flowchart TD
+    A["Install Oracle VirtualBox"] --> B["Create pfSense CE 2.7.2 VM"]
+    B --> B1["Adapter 1: Bridged (Wi-Fi) → WAN (em0)"]
+    B --> B2["Adapter 2: Internal Network (intnet) → LAN (em1)"]
+    
+    A --> C["Create Ubuntu OS VM"]
+    C --> C1["Adapter 1: Internal Network (intnet)"]
+    
+    A --> D["Create Kali Linux VM"]
+    D --> D1["Adapter 1: Bridged (Wi-Fi)"]
+    
+    B1 & B2 --> E["Install pfSense (Auto UFS) & Verify IPs<br/>WAN: 10.25.35.31 | LAN: 192.168.1.1"]
+    C1 --> F["Ubuntu gets DHCP IP (192.168.1.100)<br/>Verify internet & install Wireshark"]
+    D1 --> G["Verify Kali IP (10.25.35.158)"]
+    
+    E & F & G --> H["Configure Baseline WAN Pass Rules<br/>(TCP Web GUI & ICMP Ping)"]
+    H --> I["Simulate TCP SYN Flood with hping3"]
+    I --> J["Add Top-Priority WAN Reject Rule<br/>Verify via Logs & Packet Capture"]
+```
 | Virtual Machine | Role | Network Adapter Mode | IP Address / Subnet |
 | :--- | :--- | :--- | :--- |
 | **pfSense CE (WAN)** | External / Firewall Edge | Bridged Adapter (Wi-Fi) | `10.25.35.31/24` |
