@@ -38,5 +38,37 @@ Design and deploy a segmented virtual network using **pfSense Community Edition 
 
 ### Phase 3: TCP SYN Flood Simulation
 Simulated a brief TCP SYN flood against pfSense WAN port `80` from Kali Linux (stopped with `Ctrl+C` after 2–3 seconds):
+
 ```bash
 sudo hping3 -S --flood -p 80 10.25.35.31
+```
+
+- pfSense recorded the incoming TCP spike on the WAN interface while **Ubuntu (`192.168.1.100`)** remained isolated behind the LAN interface.
+
+### Phase 4: Mitigation (Top-Priority Reject Rule)
+Placed a **Reject** rule in **Firewall → Rules → WAN** above all existing `Pass` rules:
+
+| Field | Value |
+| :--- | :--- |
+| **Action** | `Reject` (returns `TCP RST` packets to sender) |
+| **Interface** | `WAN` |
+| **Address Family** | `IPv4` |
+| **Protocol** | `TCP` |
+| **Source** | `10.25.35.158` |
+| **Destination** | `10.25.35.31` |
+| **Logging** | Enabled |
+
+Re-running the `hping3` command incremented the rule's traffic counter (`0/853 KiB`) and logged the rejected `TCP:S` entries.
+
+---
+
+## 4. Key Takeaways
+- **Rule Ordering Matters:** Firewalls evaluate rules top-to-bottom and stop at the first match; mitigation rules must sit above broad `Pass` rules.
+- **Block vs. Reject:** `Reject` sends `TCP RST` replies (useful for confirming active mitigation in packet captures), whereas `Block` silently drops traffic to save resources during large floods.
+- **Defense-in-Depth Visibility:** Combining firewall logs with packet captures confirms both *which rule fired* and *what packets actually crossed the interface*.
+
+---
+
+## 5. Repository Contents
+- **Full Lab Report:** [`pfSense1.pdf`](pfSense1.pdf)
+- **Verification Evidence:** [`screenshots/`](screenshots/) folder (pfSense console IP mapping, WAN firewall rules, firewall logs, and WAN packet capture)
