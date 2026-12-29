@@ -71,4 +71,4 @@ Re-running the `hping3` command incremented the rule's traffic counter (`0/853 K
 
 ## 5. Repository Contents
 - **Full Lab Report:** [`pfSense1.pdf`](pfSense1.pdf)
-- **Verification Evidence:** [`screenshots/`](screenshots/) folder (pfSense console IP mapping, WAN firewall rules, firewall logs, and WAN packet capture)
+- **Verification Evidence:** [`Screenshots/`](Screenshots/) folder (pfSense console IP mapping, WAN firewall rules, firewall logs, and WAN packet capture)
